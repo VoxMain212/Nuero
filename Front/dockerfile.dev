@@ -1,0 +1,14 @@
+# Front/Dockerfile.dev
+FROM node:18
+
+WORKDIR /app
+
+# Копируем package.json и устанавливаем зависимости
+COPY package*.json ./
+RUN npm ci
+
+# Копируем исходный код (будет переопределён volume'ом, но нужно для первого запуска)
+COPY . .
+
+# Запускаем dev-сервер на всех интерфейсах
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
