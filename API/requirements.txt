@@ -14,3 +14,5 @@ tzdata==2025.2
 uritemplate==4.2.0
 psycopg2-binary
 Pillow
+django-import-export
+tablib[xls,xlsx]

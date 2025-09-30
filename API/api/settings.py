@@ -31,7 +31,6 @@ ALLOWED_HOSTS = [
     '*'
 ]
 
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -47,9 +46,11 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'drf_yasg',
     'corsheaders',
+    'import_export'
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -115,14 +116,18 @@ SIMPLE_JWT = {
     "JTI_CLAIM": "jti",
 }
 
-# CORS (для фронтенда на другом порту, например 3000 или 8000)
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:8000",  # ваш фронтенд
-    "http://127.0.0.1:8000",
-]
+
+CORS_ALLOW_ALL_ORIGINS = True
+
+# # ИЛИ (лучше для продакшена):
+# CORS_ALLOWED_ORIGINS = [
+#     "http://localhost:3000",
+#     'http://localhost:5173',
+#     "http://127.0.0.1:3000",
+#     "http://172.19.0.4:3000",  # IP контейнера frontend в Docker
+# ]
 
 # Custom user
-AUTH_USER_MODEL = 'neuron_api.CustomUser'
 
 # Swagger auth
 SWAGGER_SETTINGS = {
@@ -188,6 +193,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

@@ -8,7 +8,7 @@ export default {
         }
     },
     methods: {
-        sendContact() {
+        async sendContact() {
             this.$refs.send_btn.style = "background-color: grey"
             this.$refs.send_btn.innerHTML = 'Отправлено'
 
@@ -16,8 +16,18 @@ export default {
             formData.append('name', this.name)
             formData.append('email', this.email)
             formData.append('content', this.content)
+            
+            this.name = ''
+            this.email = ''
+            this.content = ''
 
+            let response = await fetch(import.meta.env.VITE_API_BASE_URL+"/contact/", {
+              method: "POST",
+              body: formData
+            })
 
+            let data = await response.json()
+            console.log(data)
         }
     }
 }
