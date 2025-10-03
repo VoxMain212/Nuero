@@ -7,7 +7,6 @@ import Contact from './components/Contact.vue';
 import AuthModal from './components/AuthModal.vue';
 import ProfileModal from './components/ProfileModal.vue';
 
-
 export default {
   components: {
     Products,
@@ -20,42 +19,53 @@ export default {
   },
   data() {
     return {
+      // Используем 'user_profile' везде для согласованности
       isAuthorized: !!localStorage.getItem('access_token'),
       isAuthModalOpen: false,
       isProfileModalOpen: false,
-      user: JSON.parse(localStorage.getItem('user') || '{}'),
+      user: JSON.parse(localStorage.getItem('user_profile') || '{}'),
     }
   },
-  mounted() {
+  async mounted() {
     if (this.isAuthorized) {
-      this.refresh_token()
+      await this.refreshTokenAndProfile();
     }
   },
   methods: {
-    async refresh_token() {
-      let refresh_token = localStorage.getItem('refresh_token')
-      let response = await fetch(import.meta.env.VITE_API_BASE_URL + "/token/refresh/",
-        {
+    /**
+     * Обновляет access_token и загружает профиль пользователя
+     */
+    async refreshTokenAndProfile() {
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (!refreshToken) {
+        this.handleLogout();
+        return;
+      }
+
+      try {
+        // Обновляем токен
+        const tokenRes = await fetch(import.meta.env.VITE_API_BASE_URL + "/token/refresh/", {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            'refresh': refresh_token
-          })
-        })
-      let data = await response.json()
-      console.log(data)
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh: refreshToken })
+        });
+        const tokenData = await tokenRes.json();
 
+        if (!tokenRes.ok) throw new Error('Токен недействителен');
 
-      localStorage.setItem('access_token', data['access'])
-      let access_tok = localStorage.getItem("access_token")
+        localStorage.setItem('access_token', tokenData.access);
 
-      const profileRes = await fetch(import.meta.env.VITE_API_BASE_URL + '/profile/', {
-        headers: { 'Authorization': `Bearer ${access_tok}` }
-      });
-      const userProfile = await profileRes.json();
-      localStorage.setItem('user_profile', JSON.stringify(userProfile))
+        // Загружаем профиль
+        const profileRes = await fetch(import.meta.env.VITE_API_BASE_URL + '/profile/', {
+          headers: { 'Authorization': `Bearer ${tokenData.access}` }
+        });
+        const userProfile = await profileRes.json();
+        localStorage.setItem('user_profile', JSON.stringify(userProfile));
+        this.user = userProfile;
+      } catch (err) {
+        console.warn('Сессия истекла:', err);
+        this.handleLogout();
+      }
     },
     openModal() {
       this.isAuthModalOpen = true;
@@ -65,6 +75,17 @@ export default {
     },
     handleAuthenticated() {
       this.isAuthorized = true;
+      // После входа сразу загружаем профиль
+      this.loadUserProfile();
+    },
+    async loadUserProfile() {
+      const token = localStorage.getItem('access_token');
+      const profileRes = await fetch(import.meta.env.VITE_API_BASE_URL + '/profile/', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const userProfile = await profileRes.json();
+      localStorage.setItem('user_profile', JSON.stringify(userProfile));
+      this.user = userProfile;
     },
     openProfile() {
       this.isProfileModalOpen = true;
@@ -73,6 +94,9 @@ export default {
       this.isProfileModalOpen = false;
     },
     handleLogout() {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('user_profile');
       this.isAuthorized = false;
       this.user = {};
     },
@@ -116,7 +140,6 @@ export default {
                 <!-- Неоновая линия связи (снизу) -->
                 <line x1="12" y1="20" x2="12" y2="22" stroke="var(--neon)" stroke-width="1.5" stroke-dasharray="2,2" />
               </svg>
-
             </button></li>
         </ul>
       </div>

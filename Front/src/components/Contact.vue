@@ -9,25 +9,29 @@ export default {
     },
     methods: {
         async sendContact() {
-            this.$refs.send_btn.style = "background-color: grey"
-            this.$refs.send_btn.innerHTML = 'Отправлено'
+            if (!this.name || !this.email || !this.content) return;
 
-            let formData = new FormData()
-            formData.append('name', this.name)
-            formData.append('email', this.email)
-            formData.append('content', this.content)
-            
-            this.name = ''
-            this.email = ''
-            this.content = ''
+            const formData = new FormData();
+            formData.append('name', this.name);
+            formData.append('email', this.email);
+            formData.append('content', this.content);
 
-            let response = await fetch(import.meta.env.VITE_API_BASE_URL+"/contact/", {
-              method: "POST",
-              body: formData
-            })
-
-            let data = await response.json()
-            console.log(data)
+            try {
+                const response = await fetch(import.meta.env.VITE_API_BASE_URL + "/contact/", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+                console.log('Сообщение отправлено:', data);
+                // Сброс формы
+                this.name = '';
+                this.email = '';
+                this.content = '';
+                alert('Сообщение отправлено!');
+            } catch (err) {
+                alert('Ошибка отправки');
+                console.error(err);
+            }
         }
     }
 }
@@ -49,7 +53,7 @@ export default {
       <div class="mb-3">
         <textarea class="form-control" rows="4" v-model="content" placeholder="Сообщение" required></textarea>
       </div>
-      <button @click="sendContact" ref="send_btn" type="button" class="btn btn-glow">Отправить</button>
+      <button @click="sendContact" type="button" class="btn btn-glow">Отправить</button>
     </form>
   </div>
 </section>

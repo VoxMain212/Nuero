@@ -3,8 +3,7 @@ export default {
   data() {
     return {
       faqs: [],
-      // Пример: замени на реальный способ получения is_staff
-      is_staff: true, // ← например, из localStorage, store или props
+      is_staff: false,
       newFaq: {
         query: '',
         answer: ''
@@ -15,22 +14,16 @@ export default {
     }
   },
   async mounted() {
-    let user_profile = JSON.parse(localStorage.getItem('user_profile'))
-    if (user_profile) {
-      this.is_staff = user_profile.is_staff_member
+    const userJson = localStorage.getItem('user_profile');
+    if (userJson) {
+      this.is_staff = JSON.parse(userJson).is_staff_member || false;
     }
-    // Пример: загрузка is_staff (если нужно)
-    // this.is_staff = JSON.parse(localStorage.getItem('user'))?.is_staff || false;
-
     await this.load_faqs();
   },
   methods: {
     async load_faqs() {
-      let response = await fetch(import.meta.env.VITE_API_BASE_URL + "/faqs/", {
-        method: "GET",
-      });
-      let data = await response.json();
-      this.faqs = data;
+      const response = await fetch(import.meta.env.VITE_API_BASE_URL + "/faqs/");
+      this.faqs = await response.json();
     },
 
     async createFaq() {
@@ -44,7 +37,7 @@ export default {
       this.submitSuccess = false;
 
       try {
-        let token = localStorage.getItem('access_token')
+        const token = localStorage.getItem('access_token');
         const response = await fetch(import.meta.env.VITE_API_BASE_URL + "/faqs/", {
           method: "POST",
           headers: {
@@ -56,15 +49,12 @@ export default {
 
         if (!response.ok) throw new Error("Ошибка при создании");
 
-        // Обновляем список
         await this.load_faqs();
-        // Сбрасываем форму
         this.newFaq = { query: "", answer: "" };
         this.submitSuccess = true;
         setTimeout(() => this.submitSuccess = false, 3000);
       } catch (err) {
-        this.submitError = "Не удалось добавить вопрос";
-        console.error(err);
+        this.submitError = err.message || "Не удалось добавить вопрос";
       } finally {
         this.submitting = false;
       }
@@ -94,11 +84,11 @@ export default {
       <div v-if="is_staff" class="mt-5 pt-4 border-top" style="border-color: var(--border);">
         <h3 class="mb-4" style="color: var(--neon);">Добавить новый вопрос</h3>
 
-        <div v-if="submitSuccess" class="alert alert-success" style="background: rgba(0, 243, 255, 0.1); border: 1px solid var(--neon); color: var(--neon);">
+        <div v-if="submitSuccess" class="alert-success-neon">
           Вопрос успешно добавлен!
         </div>
 
-        <div v-if="submitError" class="alert alert-danger" style="background: rgba(255, 0, 85, 0.1); border: 1px solid var(--neon-red); color: var(--neon-red);">
+        <div v-if="submitError" class="alert-neon">
           {{ submitError }}
         </div>
 
@@ -135,15 +125,3 @@ export default {
     </div>
   </section>
 </template>
-
-<style scoped>
-.form-control {
-  background: rgba(30, 30, 46, 0.7);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 10px;
-}
-.form-control::placeholder {
-  color: #666;
-}
-</style>

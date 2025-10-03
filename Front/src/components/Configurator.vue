@@ -42,11 +42,7 @@ export default {
 
       try {
         const promises = endpoints.map(endpoint =>
-          fetch(`${baseUrl}/components/${endpoint}/`)
-            .then(res => {
-              if (!res.ok) throw new Error(`Ошибка загрузки ${endpoint}`);
-              return res.json();
-            })
+          fetch(`${baseUrl}/components/${endpoint}/`).then(res => res.json())
         );
 
         const [
@@ -330,7 +326,7 @@ export default {
         </div>
 
         <!-- Errors -->
-        <div v-if="errors.length" class="alert alert-neon mt-4">
+        <div v-if="errors.length" class="alert-neon mt-4">
           <ul class="mb-0">
             <li v-for="(err, idx) in errors" :key="idx">{{ err }}</li>
           </ul>
@@ -356,12 +352,3 @@ export default {
     </div>
   </div>
 </template>
-
-<style scoped>
-.form-control {
-  background: rgba(30, 30, 46, 0.7);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 10px;
-}
-</style>

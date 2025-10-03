@@ -94,9 +94,6 @@ export default {
     isOpen: Boolean,
     user: Object,
   },
-  mounted() {
-    console.log(this.user)
-  },
   emits: ['close', 'logout'],
   data() {
     return {
@@ -117,65 +114,52 @@ export default {
     logout() {
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
-      localStorage.removeItem('user');
+      localStorage.removeItem('user_profile');
       this.$emit('logout');
       this.closeModal();
     },
     async fetchCart() {
-      let crate = JSON.parse(localStorage.getItem('crate'))
-      console.log(crate)
-      if (crate) {
-        let products = crate.products
-        const token = localStorage.getItem('access_token');
-
-        let cartItems = []
-        for (let product of products) {
-
-          const res = await fetch(import.meta.env.VITE_API_BASE_URL + `/product/${product}/`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'applaication/json'
-            },
-            method: 'GET',
-
-          });
-          cartItems.push(await res.json())
-        }
-        this.cartItems = cartItems
-        console.log(this.cartItems)
+      const crate = JSON.parse(localStorage.getItem('crate')) || { products: [] };
+      if (!crate.products.length) {
+        this.cartItems = [];
+        return;
       }
+
+      const token = localStorage.getItem('access_token');
+      const items = [];
+      for (const id of crate.products) {
+        const res = await fetch(import.meta.env.VITE_API_BASE_URL + `/product/${id}/`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        items.push(await res.json());
+      }
+      this.cartItems = items;
     },
     async fetchBuilds() {
       try {
         const token = localStorage.getItem('access_token');
         const res = await fetch(import.meta.env.VITE_API_BASE_URL + '/components/builds/', {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { 'Authorization': `Bearer ${token}` }
         });
-        let data = await res.json()
-        this.builds = data || [];
-        console.log(this.builds[0])
+        this.builds = (await res.json()) || [];
       } catch (err) {
         console.error('Ошибка загрузки сборок:', err);
         this.builds = [];
       }
     },
     removeFromCart(id) {
-      let crate = JSON.parse(localStorage.getItem('crate'))
-      let new_products = crate.products.filter(element => element !== id)
-
-      crate.products = new_products
-      localStorage.setItem('crate', JSON.stringify(crate))
-      this.fetchCart()
+      const crate = JSON.parse(localStorage.getItem('crate')) || { products: [] };
+      crate.products = crate.products.filter(p => p !== id);
+      localStorage.setItem('crate', JSON.stringify(crate));
+      this.fetchCart();
     },
     async removeBuild(id) {
       const token = localStorage.getItem('access_token');
-      let responce = await fetch(import.meta.env.VITE_API_BASE_URL + `/components/builds/${id}/`,
-        {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      )
-      this.builds = this.builds.filter(element => element.id !== id)
+      await fetch(import.meta.env.VITE_API_BASE_URL + `/components/builds/${id}/`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      this.builds = this.builds.filter(b => b.id !== id);
     },
     $tComponentType(type) {
       const map = {

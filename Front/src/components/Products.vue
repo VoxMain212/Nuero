@@ -3,48 +3,42 @@ export default {
   data() {
     return {
       isAuthorized: false,
-      is_staff: false, // ← новый флаг
+      is_staff: false,
       products: [],
       cartedProducts: [],
-      // Данные для новой формы
       newProduct: {
         name: '',
         description: '',
         price: null,
-        image: null // теперь это файл, а не строка
+        image: null
       },
       submitting: false,
       submitError: null,
       submitSuccess: false
     }
   },
-  mounted() {
-    const userJson = localStorage.getItem('user_profile');
+  async mounted() {
     const token = localStorage.getItem('access_token');
+    const userJson = localStorage.getItem('user_profile');
 
     if (token && userJson) {
       this.isAuthorized = true;
       const user = JSON.parse(userJson);
-      this.is_staff = user.is_staff_member || false; // ← получаем is_staff из user
+      this.is_staff = user.is_staff_member || false;
 
-      const crate = JSON.parse(localStorage.getItem('crate')) || { count: 0, products: [] };
+      const crate = JSON.parse(localStorage.getItem('crate')) || { products: [] };
       this.cartedProducts = crate.products || [];
 
-      this.getProducts();
-    } else {
-      this.isAuthorized = false;
-      this.is_staff = false;
+      await this.getProducts();
     }
   },
   methods: {
     async getProducts() {
       try {
-        const response = await fetch(import.meta.env.VITE_API_BASE_URL + "/product/", {
-          method: "GET"
-        });
+        const response = await fetch(import.meta.env.VITE_API_BASE_URL + "/product/");
         const data = await response.json();
 
-        const crate = JSON.parse(localStorage.getItem("crate")) || { count: 0, products: [] };
+        const crate = JSON.parse(localStorage.getItem("crate")) || { products: [] };
         const productIdsInCart = new Set(crate.products || []);
 
         this.products = data.map(product => ({
@@ -58,29 +52,24 @@ export default {
 
     addToCrate(product_id) {
       if (!this.isAuthorized) return;
-
       if (this.cartedProducts.includes(product_id)) return;
 
       let crate = JSON.parse(localStorage.getItem('crate')) || { count: 0, products: [] };
       crate.products.push(product_id);
       crate.count = crate.products.length;
-
       localStorage.setItem('crate', JSON.stringify(crate));
       this.cartedProducts.push(product_id);
 
-      // Обновляем состояние в списке
       const product = this.products.find(p => p.id === product_id);
       if (product) product.added = true;
     },
 
     async createProduct() {
       const { name, description, price, image } = this.newProduct;
-
       if (!name || !description || !price || !image) {
         this.submitError = "Все поля обязательны";
         return;
       }
-
       if (isNaN(Number(price)) || Number(price) <= 0) {
         this.submitError = "Цена должна быть положительным числом";
         return;
@@ -94,17 +83,14 @@ export default {
       formData.append('name', name.trim());
       formData.append('description', description.trim());
       formData.append('price', Number(price));
-      formData.append('image', image); // image — это File объект
+      formData.append('image', image);
 
       try {
-        let token = localStorage.getItem('access_token')
+        const token = localStorage.getItem('access_token');
         const response = await fetch(import.meta.env.VITE_API_BASE_URL + "/product/", {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          },
           method: "POST",
+          headers: { 'Authorization': `Bearer ${token}` },
           body: formData
-          // ⚠️ Не указываем Content-Type — браузер сам поставит boundary
         });
 
         if (!response.ok) throw new Error("Ошибка при создании товара");
@@ -114,12 +100,11 @@ export default {
         this.submitSuccess = true;
         setTimeout(() => this.submitSuccess = false, 3000);
       } catch (err) {
-        this.submitError = "Не удалось добавить товар";
-        console.error(err);
+        this.submitError = err.message || "Не удалось добавить товар";
       } finally {
         this.submitting = false;
       }
-    },
+    }
   }
 }
 </script>
@@ -157,13 +142,11 @@ export default {
       <div v-if="is_staff" class="mt-5 pt-4 border-top" style="border-color: var(--border);">
         <h3 class="mb-4" style="color: var(--neon);">Добавить новый товар</h3>
 
-        <div v-if="submitSuccess" class="alert"
-          style="background: rgba(0, 243, 255, 0.1); border: 1px solid var(--neon); color: var(--neon); padding: 0.75rem; border-radius: 8px;">
+        <div v-if="submitSuccess" class="alert-success-neon">
           Товар успешно добавлен!
         </div>
 
-        <div v-if="submitError" class="alert"
-          style="background: rgba(255, 0, 85, 0.1); border: 1px solid var(--neon-red); color: var(--neon-red); padding: 0.75rem; border-radius: 8px;">
+        <div v-if="submitError" class="alert-neon">
           {{ submitError }}
         </div>
 
@@ -201,16 +184,3 @@ export default {
     </div>
   </section>
 </template>
-
-<style scoped>
-.form-control {
-  background: rgba(30, 30, 46, 0.7);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 10px;
-}
-
-.form-control::placeholder {
-  color: #666;
-}
-</style>

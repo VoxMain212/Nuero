@@ -47,7 +47,7 @@
         </div>
 
         <!-- Ошибка -->
-        <div v-if="error" class="alert alert-neon">
+        <div v-if="error" class="alert-neon">
           {{ error }}
         </div>
 
@@ -72,21 +72,14 @@
 </template>
 
 <script>
-
 export default {
   name: 'AuthModal',
-  props: {
-    isOpen: Boolean,
-  },
+  props: { isOpen: Boolean },
   emits: ['close', 'authenticated'],
   data() {
     return {
       isLogin: true,
-      formData: {
-        name: '',
-        email: '',
-        password: '',
-      },
+      formData: { name: '', email: '', password: '' },
       error: null,
     };
   },
@@ -101,56 +94,38 @@ export default {
     },
     async handleSubmit() {
       this.error = null;
-      const url = this.isLogin
-        ? '/login/'      // твой эндпоинт для входа (JWT)
-        : '/register/';  // эндпоинт для регистрации
+      const url = this.isLogin ? '/login/' : '/register/';
+      const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
       try {
         const payload = this.isLogin
-  ? {
-      username: this.formData.email, // ← при входе нужен username!
-      password: this.formData.password
-    }
-  : {
-      email: this.formData.email,
-      password: this.formData.password,
-      first_name: this.formData.name // если есть в модели
-    };
+          ? { username: this.formData.email, password: this.formData.password }
+          : { email: this.formData.email, password: this.formData.password, first_name: this.formData.name };
 
-        const response = await fetch(import.meta.env.VITE_API_BASE_URL+url, {
-            method: "POST",
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
+        const response = await fetch(baseUrl + url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         });
-        let data = await response.json()
-        console.log(data)
-        if (response.status == 200)
-        {
-        let access = data['access']
-        let refresh = data['refresh']
-        let user = JSON.stringify(data['user'])
-        // Сохраняем токены
-        localStorage.setItem('access_token', access);
-        localStorage.setItem('refresh_token', refresh);
-        localStorage.setItem('user', user)
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || 'Ошибка авторизации');
+        }
+
+        // Сохраняем данные
+        localStorage.setItem('access_token', data.access);
+        localStorage.setItem('refresh_token', data.refresh);
+        localStorage.setItem('user_profile', JSON.stringify(data.user || { email: this.formData.email }));
+
         this.$emit('authenticated');
-        this.closeModal();    
-        }
-        // Уведомляем родителя
-        
+        this.closeModal();
       } catch (err) {
-        console.error(err);
-        this.error = err.response?.data?.detail || 'Ошибка авторизации';
-        if (err.response?.data?.email) {
-          this.error = err.response.data.email[0];
-        } else if (err.response?.data?.password) {
-          this.error = err.response.data.password[0];
-        }
+        this.error = err.message;
       }
-    },
-  },
+    }
+  }
 };
 </script>
 
@@ -211,26 +186,6 @@ export default {
   margin-bottom: 0.5rem;
   color: var(--neon);
   font-weight: 600;
-}
-
-.form-control {
-  width: 100%;
-  padding: 0.75rem;
-  background: rgba(30, 30, 46, 0.7);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
-  font-family: inherit;
-}
-
-.form-control::placeholder {
-  color: #666;
-}
-
-.form-control:focus {
-  outline: none;
-  border-color: var(--neon);
-  box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
 }
 
 .btn-glow {
